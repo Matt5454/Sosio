@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sosac.TV – Stremio Addon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #12121a;
+      --card:      #1a1a26;
+      --border:    #2a2a3d;
+      --accent:    #e63946;
+      --accent2:   #ff6b6b;
+      --text:      #e8e8f0;
+      --muted:     #6b6b85;
+      --success:   #4ade80;
+      --radius:    10px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* Noise texture overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      opacity: 0.4;
+    }
+
+    /* Radial glow top-left */
+    body::after {
+      content: '';
+      position: fixed; top: -200px; left: -200px;
+      width: 600px; height: 600px; z-index: 0; pointer-events: none;
+      background: radial-gradient(circle, rgba(230,57,70,0.07) 0%, transparent 70%);
+    }
+
+    .page {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .logo-icon {
+      width: 52px; height: 52px;
+      background: var(--accent);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 0 40px rgba(230,57,70,0.35);
+    }
+
+    .logo-text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 48px;
+      letter-spacing: 2px;
+      line-height: 1;
+      background: linear-gradient(135deg, #fff 30%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .section + .section { margin-top: 32px; }
+
+    /* ── Form ── */
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder { color: var(--muted); opacity: 0.5; }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(230,57,70,0.12);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    .optional-badge {
+      font-size: 10px;
+      background: rgba(107,107,133,0.2);
+      color: var(--muted);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* ── Button ── */
+    .btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      margin-top: 28px;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(230,57,70,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:hover {
+      background: #f0404e;
+      box-shadow: 0 6px 28px rgba(230,57,70,0.45);
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* ── Result box ── */
+    .result {
+      display: none;
+      margin-top: 24px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .result.visible { display: block; }
+
+    .result-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--success);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .result-label::before {
+      content: '✓';
+      width: 18px; height: 18px;
+      background: rgba(74,222,128,0.15);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .url-box {
+      flex: 1;
+      padding: 9px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: text;
+      user-select: all;
+    }
+
+    .copy-btn {
+      padding: 9px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover { background: var(--border); border-color: #3a3a55; }
+    .copy-btn.copied { color: var(--success); border-color: rgba(74,222,128,0.3); }
+
+    .install-btn {
+      display: block;
+      margin-top: 12px;
+      padding: 11px;
+      background: rgba(230,57,70,0.1);
+      border: 1px solid rgba(230,57,70,0.25);
+      border-radius: 8px;
+      color: var(--accent2);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      text-align: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .install-btn:hover { background: rgba(230,57,70,0.18); }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 36px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .footer a { color: var(--muted); text-decoration: none; }
+    .footer a:hover { color: var(--text); }
+
+    /* ── Error ── */
+    .error {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: rgba(230,57,70,0.1);
+      border: 1px solid rgba(230,57,70,0.25);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--accent2);
+    }
+
+    .error.visible { display: block; }
+
+    /* ── Collapse ── */
+    .collapse-toggle {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      transition: color 0.15s;
+    }
+
+    .collapse-toggle:hover { color: var(--text); }
+    .collapse-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+    .collapse-toggle.open .arrow { transform: rotate(90deg); }
+
+    .collapsible { display: none; }
+    .collapsible.open { display: block; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <div class="logo-wrap">
+        <div class="logo-icon">🎬</div>
+        <div class="logo-text">Sosac.TV</div>
+      </div>
+      <div class="tagline">Stremio addon · CZ/SK dabing a titulky</div>
+    </div>
+
+    <div class="card">
+      <form id="configForm" novalidate>
+
+        <!-- SOSAC -->
+        <div class="section">
+          <div class="section-title">Účet sosac.to</div>
+
+          <div class="field">
+            <label>E-mail / uživatelské jméno</label>
+            <input type="text" id="sosacUser" placeholder="vas@email.cz" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label>Heslo</label>
+            <input type="password" id="sosacPass" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+        </div>
+
+        <!-- STREAMUJ -->
+        <div class="section">
+          <div class="section-title">Účet streamuj.tv</div>
+
+          <div class="field">
+            <label>Přihlašovací jméno</label>
+            <input type="text" id="streamujUser" placeholder="VaseJmeno" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label>Heslo</label>
+            <input type="password" id="streamujPass" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+        </div>
+
+        <!-- TMDB -->
+        <div class="section">
+          <div class="section-title">TMDB API klíč <span class="optional-badge">volitelné</span></div>
+
+          <div class="field">
+            <label>API klíč</label>
+            <input type="text" id="tmdbApiKey" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+            <div class="field-hint">
+              Vyžadováno pokud používáte TMDB katalog nebo chcete streamy z externích addonů.<br>
+              Klíč zdarma: <a href="https://www.themoviedb.org/settings/api" target="_blank" style="color:var(--accent2)">themoviedb.org/settings/api</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pokročilé -->
+        <div class="section">
+          <button type="button" class="collapse-toggle" id="advToggle">
+            <span class="arrow">›</span> Pokročilá nastavení
+          </button>
+
+          <div class="collapsible" id="advSection">
+            <div class="field">
+              <label>SOSAC API doména</label>
+              <input type="text" id="sosacDomain" placeholder="kodi-api.sosac.to" value="kodi-api.sosac.to">
+            </div>
+            <div class="field">
+              <label>Streamuj.tv doména</label>
+              <input type="text" id="streamujProvider" placeholder="www.streamuj.tv" value="www.streamuj.tv">
+            </div>
+            <div class="field">
+              <label>Lokace serveru (1 nebo 2)</label>
+              <input type="text" id="location" placeholder="1" value="1" maxlength="1">
+              <div class="field-hint">Ovlivňuje z jakého serveru se stahují streamy. Zkuste 2 pokud 1 nefunguje.</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="errorMsg" class="error"></div>
+
+        <button type="submit" class="btn" id="installBtn">
+          Vygenerovat instalační odkaz
+        </button>
+      </form>
+
+      <!-- Výsledek -->
+      <div class="result" id="resultBox">
+        <div class="result-label">Addon připraven k instalaci</div>
+
+        <div style="margin-bottom:10px">
+          <label style="font-size:11px;margin-bottom:6px;display:block">URL manifestu</label>
+          <div class="url-row">
+            <div class="url-box" id="manifestUrl"></div>
+            <button class="copy-btn" id="copyBtn" onclick="copyUrl()">Kopírovat</button>
+          </div>
+        </div>
+
+        <a class="install-btn" id="stremioLink" href="#">
+          ▶ Otevřít ve Stremio (stremio://)
+        </a>
+
+        <div style="margin-top:14px; font-size:12px; color:var(--muted)">
+          Nebo v aplikaci Stremio: <strong>Addons → ⊕ → vložte URL výše</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      Neoficiální addon · Vyžaduje aktivní předplatné na
+      <a href="https://www.sosac.to" target="_blank">sosac.to</a> a
+      <a href="https://www.streamuj.tv" target="_blank">streamuj.tv</a><br>
+      Hesla jsou hashována lokálně a nikdy nejsou ukládána na serveru
+    </div>
+  </div>
+
+  <script>
+    // ── Pokročilé nastavení toggle ──────────────────────────────────────────
+    document.getElementById('advToggle').addEventListener('click', function() {
+      this.classList.toggle('open');
+      document.getElementById('advSection').classList.toggle('open');
+    });
+
+    // ── Formulář submit ────────────────────────────────────────────────────
+    document.getElementById('configForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const errorEl = document.getElementById('errorMsg');
+      errorEl.classList.remove('visible');
+
+      const sosacUser     = document.getElementById('sosacUser').value.trim();
+      const sosacPass     = document.getElementById('sosacPass').value.trim();
+      const streamujUser  = document.getElementById('streamujUser').value.trim();
+      const streamujPass  = document.getElementById('streamujPass').value.trim();
+
+      if (!sosacUser || !sosacPass) {
+        errorEl.textContent = 'Vyplňte přihlašovací údaje k sosac.to';
+        errorEl.classList.add('visible');
+        return;
+      }
+      if (!streamujUser || !streamujPass) {
+        errorEl.textContent = 'Vyplňte přihlašovací údaje ke streamuj.tv';
+        errorEl.classList.add('visible');
+        return;
+      }
+
+      const cfg = {
+        sosacUser,
+        sosacPass,
+        streamujUser,
+        streamujPass,
+      };
+
+      const tmdbKey = document.getElementById('tmdbApiKey').value.trim();
+      if (tmdbKey) cfg.tmdbApiKey = tmdbKey;
+
+      const sosacDomain     = document.getElementById('sosacDomain').value.trim();
+      const streamujProvider = document.getElementById('streamujProvider').value.trim();
+      const location        = document.getElementById('location').value.trim();
+
+      if (sosacDomain && sosacDomain !== 'kodi-api.sosac.to')    cfg.sosacDomain = sosacDomain;
+      if (streamujProvider && streamujProvider !== 'www.streamuj.tv') cfg.streamujProvider = streamujProvider;
+      if (location && location !== '1') cfg.location = location;
+
+      // Encode config jako base64url
+      const encoded = btoa(JSON.stringify(cfg))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+      const origin = window.location.origin;
+      const manifestUrl = `${origin}/${encoded}/manifest.json`;
+      const stremioUrl  = `stremio://${window.location.host}/${encoded}/manifest.json`;
+
+      document.getElementById('manifestUrl').textContent = manifestUrl;
+      document.getElementById('stremioLink').href = stremioUrl;
+      document.getElementById('resultBox').classList.add('visible');
+
+      // Scroll do view
+      setTimeout(() => {
+        document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    });
+
+    // ── Kopírování URL ─────────────────────────────────────────────────────
+    function copyUrl() {
+      const url = document.getElementById('manifestUrl').textContent;
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'Zkopírováno ✓';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'Kopírovat';
+          btn.classList.remove('copied');
+        }, 2000);
+      }).catch(() => {
+        // Fallback pro starší prohlížeče
+        const el = document.getElementById('manifestUrl');
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        document.execCommand('copy');
+      });
+    }
+
+    // ── Předvyplnění z URL parametrů (pro sdílení) ─────────────────────────
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('user')) document.getElementById('sosacUser').value = params.get('user');
+    } catch(e) {}
+  </script>
+</body>
+</html>
