@@ -1,0 +1,17 @@
+{
+  "name": "stremio-sosac",
+  "version": "2.1.0",
+  "description": "Stremio addon pro sosac.tv – filmy a seriály s CZ/SK dabingem",
+  "main": "addon.js",
+  "scripts": {
+    "start": "node addon.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "express": "^4.18.2",
+    "node-cache": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

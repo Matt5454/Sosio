@@ -1,0 +1,29 @@
+# fly.toml – Fly.io konfigurace pro stremio-sosac
+# Dokumentace: https://fly.io/docs/reference/configuration/
+
+app = "stremio-sosac"          # ← ZMĚŇTE na unikátní název vaší aplikace
+primary_region = "fra"         # Frankfurt – nejblíže ČR
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "7000"
+  NODE_ENV = "production"
+
+[http_service]
+  internal_port = 7000
+  force_https = true
+  auto_stop_machines = true    # Zastaví machine když nečinná → šetří kredit
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 200
+    soft_limit = 100
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
